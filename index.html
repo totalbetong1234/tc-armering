@@ -11,7 +11,7 @@
   <header>
     <img src="icon.svg" alt="" class="logo">
     <h1>TB Armering</h1>
-    <span class="version">v1.3.0</span>
+    <span class="version">v1.4.0</span>
     <button id="infoBtn" class="info" data-i18n-title="info" title="Informasjon" aria-label="Informasjon">i</button>
   </header>
   <div class="langbar" role="group" aria-label="Språk / Language / Język">
@@ -50,6 +50,16 @@
     </div>
   </section>
 
+  <!-- Bøyeliste (v1.4.0) -->
+  <section class="card">
+    <div class="label" data-i18n="bl.title">Bøyeliste</div>
+    <div class="hint" id="blInfo">Marker armering i modellen (eller «Velg» en konstruksjonsdel), og trykk «Lag bøyeliste».</div>
+    <div class="leaf-actions" style="margin:8px 0 0 0">
+      <button id="makeList" disabled data-i18n="bl.make" data-i18n-title="bl.makeTitle" title="Excel med bøyeliste, formskisser og BVBS for valgte jern">Lag bøyeliste</button>
+      <button id="absBtn" disabled data-i18n="bl.abs" data-i18n-title="bl.absTitle" title="Last ned BVBS-fil (.abs) for samme utvalg">.abs</button>
+    </div>
+  </section>
+
   <!-- Konstruksjonsdeler -->
   <section class="card">
     <div class="row">
@@ -85,6 +95,7 @@
   <div id="status" class="status">Kobler til Trimble Connect …</div>
 
   <script src="i18n.js"></script>
+  <script src="boyeliste.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

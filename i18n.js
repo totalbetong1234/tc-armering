@@ -99,6 +99,20 @@ const I18N = {
     "err.color": "Kunne ikke fargelegge",
     "err.reset": "Kunne ikke nullstille",
     "err.labels": "Kunne ikke lage etiketter",
+
+    "bl.title": "Bøyeliste",
+    "bl.hint": "Marker armering i modellen (eller «Velg» en konstruksjonsdel), og trykk «Lag bøyeliste».",
+    "bl.make": "Lag bøyeliste",
+    "bl.makeTitle": "Excel med bøyeliste, formskisser og BVBS for valgte jern",
+    "bl.abs": ".abs",
+    "bl.absTitle": "Last ned BVBS-fil (.abs) for samme utvalg",
+    "bl.reading": "Leser egenskaper … {a} / {b} objekter",
+    "bl.excel": "Lager Excel med {n} poster …",
+    "bl.none": "Ingen armering i utvalget – marker jern i modellen først.",
+    "bl.done": "Bøyeliste lastet ned: {posts} poster, {kg} kg ({groups}).",
+    "bl.warn": " {w} poster har merknad – se kolonnen Merknad.",
+    "bl.absDone": "BVBS-fil lastet ned ({n} linjer).",
+    "err.list": "Kunne ikke lage bøyeliste",
   },
 
   en: {
@@ -196,6 +210,20 @@ const I18N = {
     "err.color": "Could not apply colours",
     "err.reset": "Could not reset",
     "err.labels": "Could not create labels",
+
+    "bl.title": "Bending schedule",
+    "bl.hint": "Select rebar in the model (or «Select» a construction part), then press «Create bending schedule».",
+    "bl.make": "Create bending schedule",
+    "bl.makeTitle": "Excel with bending schedule, shape sketches and BVBS for the selected bars",
+    "bl.abs": ".abs",
+    "bl.absTitle": "Download BVBS file (.abs) for the same selection",
+    "bl.reading": "Reading properties … {a} / {b} objects",
+    "bl.excel": "Creating Excel with {n} bar marks …",
+    "bl.none": "No rebar in the selection – select bars in the model first.",
+    "bl.done": "Bending schedule downloaded: {posts} bar marks, {kg} kg ({groups}).",
+    "bl.warn": " {w} bar marks have remarks – see the Remarks column.",
+    "bl.absDone": "BVBS file downloaded ({n} lines).",
+    "err.list": "Could not create bending schedule",
   },
 
   pl: {
@@ -293,6 +321,20 @@ const I18N = {
     "err.color": "Nie udało się pokolorować",
     "err.reset": "Nie udało się zresetować",
     "err.labels": "Nie udało się utworzyć etykiet",
+
+    "bl.title": "Wykaz zbrojenia",
+    "bl.hint": "Zaznacz zbrojenie w modelu (lub «Wybierz» element konstrukcji) i naciśnij «Utwórz wykaz».",
+    "bl.make": "Utwórz wykaz",
+    "bl.makeTitle": "Excel z wykazem zbrojenia, szkicami kształtów i BVBS dla zaznaczonych prętów",
+    "bl.abs": ".abs",
+    "bl.absTitle": "Pobierz plik BVBS (.abs) dla tego samego zaznaczenia",
+    "bl.reading": "Odczyt właściwości … {a} / {b} obiektów",
+    "bl.excel": "Tworzenie pliku Excel z {n} pozycjami …",
+    "bl.none": "Brak zbrojenia w zaznaczeniu – najpierw zaznacz pręty w modelu.",
+    "bl.done": "Wykaz pobrany: {posts} pozycji, {kg} kg ({groups}).",
+    "bl.warn": " {w} pozycji ma uwagi – patrz kolumna Merknad.",
+    "bl.absDone": "Plik BVBS pobrany ({n} linii).",
+    "err.list": "Nie udało się utworzyć wykazu",
   },
 };
 

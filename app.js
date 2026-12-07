@@ -1,4 +1,5 @@
-// TB Armering v1.0.0 – Trimble Connect 3D-viewer extension (Total Betong)
+// TB Armering v1.4.0 – Trimble Connect 3D-viewer extension (Total Betong)
+// - Bøyeliste: valgte jern -> Excel med bøyeliste, formskisser og BVBS (boyeliste.js)
 // - Skjul/vis LM (løpemeter)
 // - Konstruksjonsdeler i nedtrekk, med liste over Product name
 // - Fargelegging per posisjonsnr.
@@ -53,6 +54,7 @@ const ui = {
   lmCount: el("lmCount"), groups: el("groups"), setHint: el("setHint"),
   resetColors: el("resetColors"), rescan: el("rescan"), status: el("status"),
   lmProps: el("lmProps"), lmValue: el("lmValue"), delProps: el("delProps"), posProps: el("posProps"),
+  makeList: el("makeList"), absBtn: el("absBtn"), blInfo: el("blInfo"),
 };
 
 let api = null;
@@ -89,7 +91,7 @@ function applyLanguage(lang) {
   });
   document.querySelectorAll(".langbar .lang").forEach((b) => b.classList.toggle("active", b.dataset.lang === LANG));
   ui.setHint.textContent = t("set.hint", { btn: t("rescan") });
-  renderStatus(); renderLm(); renderLabelInfo();
+  renderStatus(); renderLm(); renderLabelInfo(); renderListInfo();
   if (groupsState === "tree") renderGroups();
   else ui.groups.innerHTML = `<div class="hint">${esc(t(groupsState))}</div>`;
 }
@@ -858,6 +860,88 @@ async function onPicked(args) {
   }
 }
 
+// ---------- bøyeliste (v1.4.0) ----------
+// Valgte jern -> Excel (bøyeliste med skisser + BVBS + kontroll). Logikken ligger i boyeliste.js.
+let listState = { key: "bl.hint", params: {}, warn: 0 };
+let lastList = null; // { res, meta }
+let listBusy = false;
+
+function setListInfo(key, params = {}, warn = 0) { listState = { key, params, warn }; renderListInfo(); }
+function renderListInfo() {
+  if (!ui.blInfo) return;
+  const p = { ...listState.params, btn: t("bl.make") };
+  ui.blInfo.textContent = t(listState.key, p) + (listState.warn ? t("bl.warn", { w: listState.warn }) : "");
+}
+const fmtKg = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const pad2 = (n) => String(n).padStart(2, "0");
+
+async function listMeta(modelIds, res) {
+  let project = "", model = "";
+  try { const p = await api.project.getProject(); project = (p && p.name) || ""; } catch (_) { /* ukjent prosjekt */ }
+  try {
+    const ms = await api.viewer.getModels();
+    model = (ms || []).filter((m) => modelIds.includes(m.id)).map((m) => m.name).filter(Boolean).join(", ");
+  } catch (_) { /* ukjent modell */ }
+  const now = new Date();
+  return {
+    project: project || "Prosjekt", model,
+    rev: res.revs.join(","),
+    date: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`,
+    time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+  };
+}
+
+async function makeList() {
+  if (listBusy) return;
+  listBusy = true;
+  ui.makeList.disabled = true;
+  try {
+    const sel = await api.viewer.getSelection();
+    const picked = (sel || []).filter((m) => m.objectRuntimeIds && m.objectRuntimeIds.length);
+    const total = picked.reduce((s, m) => s + m.objectRuntimeIds.length, 0);
+    const objs = [];
+    let done = 0;
+    for (const m of picked) {
+      for (let i = 0; i < m.objectRuntimeIds.length; i += BATCH) {
+        const ids = m.objectRuntimeIds.slice(i, i + BATCH);
+        setListInfo("bl.reading", { a: Math.min(done + ids.length, total), b: total });
+        const props = await api.viewer.getObjectProperties(m.modelId, ids);
+        for (const op of props || []) {
+          if (CONCRETE.test(op.class || "")) continue;
+          const o = Boy.readObject(op);
+          if (o) objs.push(o);
+        }
+        done += ids.length;
+      }
+    }
+    const res = Boy.build(objs);
+    if (!res.posts.length && !res.meshes.length) { lastList = null; ui.absBtn.disabled = true; setListInfo("bl.none"); return; }
+    const meta = await listMeta(picked.map((m) => m.modelId), res);
+    setListInfo("bl.excel", { n: res.posts.length });
+    const x = await Boy.toExcel(res, meta);
+    Boy.download(x.buffer, x.name, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    lastList = { res, meta };
+    ui.absBtn.disabled = !res.posts.length;
+    const kg = res.posts.reduce((s, p) => s + p.totalKg, 0);
+    const warn = res.posts.filter((p) => p.notes.some((n) => !/Krokretning/.test(n))).length;
+    setListInfo("bl.done", { posts: res.posts.length, kg: fmtKg(kg), groups: res.groups.join(", ") || "–" }, warn);
+  } catch (err) {
+    console.error(err);
+    setListInfo("err.list");
+    setStatus("err.list", {}, true, String(err?.message || err));
+  } finally {
+    listBusy = false;
+    ui.makeList.disabled = false;
+  }
+}
+
+function downloadAbs() {
+  if (!lastList) return;
+  const txt = Boy.absText(lastList.res, lastList.meta);
+  Boy.download(txt, Boy.fileBase(lastList.meta, lastList.res) + ".abs", "text/plain");
+  setListInfo("bl.absDone", { n: txt.split("\r\n").filter(Boolean).length });
+}
+
 // ---------- oppstart ----------
 function onEvent(event, args) {
   if (/onPicked/i.test(event)) { onPicked(args); return; }
@@ -898,6 +982,9 @@ async function init() {
   });
   ui.rescan.addEventListener("click", scan);
   ui.resetColors.addEventListener("click", resetAll);
+  ui.makeList.addEventListener("click", makeList);
+  ui.absBtn.addEventListener("click", downloadAbs);
+  ui.makeList.disabled = false;
   await scan();
 }
 

@@ -20,6 +20,29 @@ Egenskaper som sjekkes: `109 Form`, `17 Formkode`, `Form armering`.
 - **Fjern etiketter** fjerner bare panelets etiketter (andre markeringer røres ikke).
 - Maks 150 etiketter. Avstanden kan endres under Innstillinger (standard 2500 mm).
 
+**Bøyeliste** (v1.4.0)
+1. Marker armering i modellen. Du kan også bruke «Velg» på en konstruksjonsdel, eller Ctrl+klikke flere poster.
+2. Trykk **Lag bøyeliste**.
+
+Du får én Excel-fil, `<Prosjekt>_Bøyeliste_<konstruksjonsdeler>_<ÅÅÅÅ-MM-DD>.xlsx`, med tre ark:
+- **Bøyeliste:**
+  - Én rad per post med formskisse, mål A–D, krok, dor, kapplengde, total lengde og vekt.
+  - Sum per konstruksjonsdel og sum per diameter (bøyd, rett og LM).
+  - Armeringsnett vises i en egen seksjon.
+- **BVBS:** én BF2D-linje per post, med kontrollsum etter BVBS-veiledningen. **.abs**-knappen laster ned de samme linjene som en fil for bøyeverkstedet.
+- **Kontroll:** kapplengden fra modellen sammenlignet med kapplengden regnet fra målene, pluss forutsetningene for lista.
+
+Regler:
+- **Postnavn** er `10 Konstruksjonsdel` + `11 PosNr` (YN1 + 4 = YN14). Har modellen `100 Pos.` (Tekla-oppsettet fra Solibri), brukes den.
+- Like poster med ulik geometri får navnene `.1`, `.2` …
+- **LM** tas med og merkes oransje. Den kommer som løpemeter: total lengde per post, og i BVBS som én rett linje med total lengde.
+- **Formkoder med geometri:** 00, 11, 13, 15, 21 og 31, med kroker.
+  - Krokkode 2 betyr 135°, og krokkode 3 betyr 180°.
+  - Andre formkoder, f.eks. 51, kommer med i lista, men uten skisse og uten geometri i BVBS. Posten merkes.
+- **Vekt** er nominell vekt (7850 kg/m³).
+- **Kontrollert mot Trivium-modellen (rev. H01):** alle 2 145 jern og 613 poster ble lest. Beregnet kapplengde avviker maks 2 mm fra modellen.
+- Excel-biblioteket (ExcelJS 4.4.0) hentes fra cdnjs første gang knappen trykkes.
+
 **Konstruksjonsdeler** – nedtrekk basert på `10 Konstruksjonsdel`, gruppert etter **prefiks** (bokstavene foran tallet):
 
 | Gruppe | Prefiks | Eksempel |
@@ -60,6 +83,7 @@ Knappene **NO / ENG / PL** øverst bytter språk på alle tekster i panelet (kna
 Data fra modellen (Product name, koder som YE1/B100, pos.nr, egenskapsnavn) oversettes ikke. Tekstene ligger i `i18n.js` – rett eller legg til språk der.
 
 ## Versjoner
+- v1.4.0 – **Lag bøyeliste**: én Excel-fil med bøyeliste (formskisser, postnavn = konstruksjonsdel + posnr, LM merket), BVBS-ark og kontrollark. **.abs**-knappen gir BVBS-fil. Ny fil `boyeliste.js`.
 - v1.3.0 – Product name-listen sorteres på posisjonskoden i navnet (f.eks. V526): bokstaver først (B før V, ikke blandet), så tallet stigende. Poster uten kode kommer sist.
 - v1.2.0 – Stamp label festes i midtpunktet på jernet nærmest postens midte (ikke tilfeldig, ikke på boksens kant). Teksten står 2,5 m ut, 45° opp mot høyre (justerbar under Innstillinger). Gjelder også «Stamp ved klikk». Høydenivåene (laveste/høyeste) er fjernet.
 - v1.1.1 – «Stamp ved klikk»: én etikett per jern/objekt i stedet for per postnavn. Samme post brukt flere steder (f.eks. begge retninger) beholder alle etikettene.
