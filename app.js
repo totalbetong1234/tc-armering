@@ -1,4 +1,4 @@
-// TB Armering v1.4.0 – Trimble Connect 3D-viewer extension (Total Betong)
+// TB Armering v1.4.1 – Trimble Connect 3D-viewer extension (Total Betong)
 // - Bøyeliste: valgte jern -> Excel med bøyeliste, formskisser og BVBS (boyeliste.js)
 // - Skjul/vis LM (løpemeter)
 // - Konstruksjonsdeler i nedtrekk, med liste over Product name
@@ -915,7 +915,7 @@ async function makeList() {
       }
     }
     const res = Boy.build(objs);
-    if (!res.posts.length && !res.meshes.length) { lastList = null; ui.absBtn.disabled = true; setListInfo("bl.none"); return; }
+    if (!res.posts.length && !res.meshes.length && !res.lmRemoved.length) { lastList = null; ui.absBtn.disabled = true; setListInfo("bl.none"); return; }
     const meta = await listMeta(picked.map((m) => m.modelId), res);
     setListInfo("bl.excel", { n: res.posts.length });
     const x = await Boy.toExcel(res, meta);
@@ -924,7 +924,7 @@ async function makeList() {
     ui.absBtn.disabled = !res.posts.length;
     const kg = res.posts.reduce((s, p) => s + p.totalKg, 0);
     const warn = res.posts.filter((p) => p.notes.some((n) => !/Krokretning/.test(n))).length;
-    setListInfo("bl.done", { posts: res.posts.length, kg: fmtKg(kg), groups: res.groups.join(", ") || "–" }, warn);
+    setListInfo(res.lmRemoved.length ? "bl.doneLm" : "bl.done", { posts: res.posts.length, kg: fmtKg(kg), groups: res.groups.join(", ") || "–", lm: res.lmRemoved.length }, warn);
   } catch (err) {
     console.error(err);
     setListInfo("err.list");

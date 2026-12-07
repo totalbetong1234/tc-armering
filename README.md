@@ -36,6 +36,7 @@ Regler:
 - **Postnavn** er `10 Konstruksjonsdel` + `11 PosNr` (YN1 + 4 = YN14). Har modellen `100 Pos.` (Tekla-oppsettet fra Solibri), brukes den.
 - Like poster med ulik geometri får navnene `.1`, `.2` …
 - **LM** tas med og merkes oransje. Den kommer som løpemeter: total lengde per post, og i BVBS som én rett linje med total lengde.
+- **LM over 12 m** (enkeltstang) fjernes fra bøyeliste, summer og BVBS (fra v1.4.1). Modellen har dem i full lengde uten omfar, så mengden ville blitt for liten. De står i en rød OBS-linje øverst og i en egen seksjon «LM over 12 m – fjernet» nederst.
 - **Formkoder med geometri:** 00, 11, 13, 15, 21 og 31, med kroker.
   - Krokkode 2 betyr 135°, og krokkode 3 betyr 180°.
   - Andre formkoder, f.eks. 51, kommer med i lista, men uten skisse og uten geometri i BVBS. Posten merkes.
@@ -83,6 +84,7 @@ Knappene **NO / ENG / PL** øverst bytter språk på alle tekster i panelet (kna
 Data fra modellen (Product name, koder som YE1/B100, pos.nr, egenskapsnavn) oversettes ikke. Tekstene ligger i `i18n.js` – rett eller legg til språk der.
 
 ## Versjoner
+- v1.4.1 – LM-stenger over 12 m tas ut av bøyeliste, summer og BVBS, og listes som merknad (uten omfar i modellen).
 - v1.4.0 – **Lag bøyeliste**: én Excel-fil med bøyeliste (formskisser, postnavn = konstruksjonsdel + posnr, LM merket), BVBS-ark og kontrollark. **.abs**-knappen gir BVBS-fil. Ny fil `boyeliste.js`.
 - v1.3.0 – Product name-listen sorteres på posisjonskoden i navnet (f.eks. V526): bokstaver først (B før V, ikke blandet), så tallet stigende. Poster uten kode kommer sist.
 - v1.2.0 – Stamp label festes i midtpunktet på jernet nærmest postens midte (ikke tilfeldig, ikke på boksens kant). Teksten står 2,5 m ut, 45° opp mot høyre (justerbar under Innstillinger). Gjelder også «Stamp ved klikk». Høydenivåene (laveste/høyeste) er fjernet.

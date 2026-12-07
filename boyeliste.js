@@ -8,7 +8,10 @@
 // Krokkoder (fra Trivium-modellen, kontrollert mot modellens kapplengder): 2 = 135°, 3 = 180°.
 
 const Boy = (() => {
-  const VERSION = "1.4.0";
+  const VERSION = "1.4.1";
+  // LM-stenger lengre enn dette er modellert i full lengde uten omfar/skjøt. De tas ut av
+  // bøyelisten, summene og BVBS, og listes bare som merknad (Krister, 07.12.2026).
+  const LM_MAX = 12000;
   const LIBS = { exceljs: "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" };
   const HOOK_ANGLE = { "2": 135, "3": 180 };
   const SUPPORTED = new Set(["00", "11", "13", "15", "21", "31", "LM"]);
@@ -176,6 +179,19 @@ const Boy = (() => {
   function build(objs) {
     const bars = [], meshes = [];
     for (const o of objs) { if (!o) continue; (o.mesh ? meshes : bars).push(o); }
+    // LM over 12 m: ut av listen, men samles for merknad
+    const rmMap = new Map();
+    for (let i = bars.length - 1; i >= 0; i--) {
+      const b = bars[i];
+      if (b.form !== "LM" || !(b.kapp > LM_MAX)) continue;
+      bars.splice(i, 1);
+      const k = b.name + "|" + (b.d || "");
+      if (!rmMap.has(k)) rmMap.set(k, { name: b.name, group: b.group, d: b.d, objects: 0, n: 0, len: 0, maxLen: 0 });
+      const o = rmMap.get(k);
+      o.objects += 1; o.n += b.n || 1; o.len += (b.n || 1) * b.kapp; o.maxLen = Math.max(o.maxLen, b.kapp);
+    }
+    const lmRemoved = [...rmMap.values()].sort((a, b) => natural(a.name, b.name));
+    lmRemoved.forEach((o) => { o.kg = o.d ? o.len / 1000 * kgPerM(o.d) : 0; });
     const map = new Map();
     for (const b of bars) {
       const lm = b.form === "LM";
@@ -239,8 +255,8 @@ const Boy = (() => {
     }
     const revs = [...new Set(bars.map((b) => b.rev).filter(Boolean))];
     const revDates = [...new Set(bars.map((b) => b.revDate).filter(Boolean))].sort();
-    const groups = [...new Set(posts.map((p) => p.group).filter(Boolean))].sort(natural);
-    return { posts, meshes: [...meshMap.values()], bars: bars.length, revs, revDates, groups };
+    const groups = [...new Set([...posts, ...lmRemoved].map((p) => p.group).filter(Boolean))].sort(natural);
+    return { posts, meshes: [...meshMap.values()], bars: bars.length, revs, revDates, groups, lmRemoved };
   }
 
   // ---------- BVBS ----------
@@ -409,11 +425,17 @@ const Boy = (() => {
       ["Laget", `${meta.date} ${meta.time || ""} – TB Armering ${VERSION}`],
       ["Merk", "Generert fra armeringsmodellen. Kontroller mot RIB-bøyelister før bestilling. LM = løpemeter."],
     ];
+    const rm = res.lmRemoved || [];
+    if (rm.length) {
+      const rmM = rm.reduce((s, o) => s + o.len, 0) / 1000;
+      info.push(["OBS LM", `LM-poster over 12 m er FJERNET fra bøyelisten, summene og BVBS (${rm.length} poster, ${fmtNo(r1(rmM))} m). De er modellert i full lengde uten omfar – bestill fra RIB-liste/tegning. Se «LM over 12 m – fjernet» nederst.`]);
+    }
     info.forEach(([a, b], i) => {
       const row = ws.getRow(i + 1);
       row.getCell(1).value = a; row.getCell(3).value = b;
       row.getCell(1).font = { bold: true, size: i === 0 ? 16 : 10, color: { argb: i === 0 ? "FF1F3A5F" : "FF333333" } };
       if (i === 0) { row.getCell(3).value = meta.project || ""; row.getCell(3).font = { bold: true, size: 14 }; row.height = 24; }
+      if (a === "OBS LM") { row.getCell(1).font = { bold: true, size: 10, color: { argb: "FFC00000" } }; row.getCell(3).font = { bold: true, size: 10, color: { argb: "FFC00000" } }; }
     });
     const hRow = info.length + 2;
     const hr = ws.getRow(hRow);
@@ -494,6 +516,25 @@ const Boy = (() => {
       const c = tr.getCell(i + 3); c.value = v; c.border = border; c.fill = SUM; c.font = { bold: true, size: 9 }; c.alignment = { horizontal: "center" }; if (i) c.numFmt = "#,##0.0";
     });
 
+    if (rm.length) {
+      r += 1;
+      const lh = ws.getRow(r++);
+      lh.getCell(1).value = "LM over 12 m – fjernet"; lh.getCell(1).font = { bold: true, size: 10, color: { argb: "FFC00000" } };
+      lh.getCell(3).value = "Ikke med i bøyelisten, summene over eller BVBS. Modellert i full lengde uten omfar – mengde må tas fra RIB-liste/tegning.";
+      lh.getCell(3).font = { italic: true, size: 9 };
+      const hh = ws.getRow(r++);
+      ["Pos", "Konstr.del", "Antall", "Ø (mm)", "Lengste stang (m)", "Modell-lengde (m)", "Modell-vekt (kg)"].forEach((t, i) => {
+        const c = hh.getCell(i + 1); c.value = t; c.fill = HEAD; c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.border = border; c.alignment = { horizontal: "center", wrapText: true };
+      });
+      hh.height = 26;
+      for (const o of rm) {
+        const row = ws.getRow(r++);
+        [o.name, o.group, o.n, o.d, r1(o.maxLen / 1000), r1(o.len / 1000), r1(o.kg)].forEach((v, i) => {
+          const c = row.getCell(i + 1); c.value = v; c.border = border; c.fill = LMFILL; c.font = { size: 9, bold: i === 0 }; c.alignment = { horizontal: "center" }; if (i >= 4) c.numFmt = "#,##0.0";
+        });
+      }
+    }
+
     if (res.meshes.length) {
       r += 1;
       const mh = ws.getRow(r++);
@@ -551,6 +592,7 @@ const Boy = (() => {
       "• Dordiameter (BVBS s) er hentet fra 45 Dordiameter i modellen.",
       "• Vekt = nominell vekt (7850 kg/m³): ø8 0,395 · ø10 0,617 · ø12 0,888 · ø16 1,578 · ø20 2,466 · ø25 3,853 · ø32 6,313 kg/m.",
       "• LM sendes i BVBS som løpemeter: én linje per post med total lengde (BVBS eksempel 10).",
+      "• LM-stenger over 12 m er tatt ut av bøyeliste, summer og BVBS: modellen har dem i full lengde uten omfar, så mengden blir for liten. Listes separat nederst i «Bøyeliste».",
     ].forEach((t) => { wsK.getRow(rk++).getCell(1).value = t; });
 
     const buf = await wb.xlsx.writeBuffer();
