@@ -8,7 +8,7 @@
 // Krokkoder (fra Trivium-modellen, kontrollert mot modellens kapplengder): 2 = 135°, 3 = 180°.
 
 const Boy = (() => {
-  const VERSION = "1.4.1";
+  const VERSION = "1.5.0";
   // LM-stenger lengre enn dette er modellert i full lengde uten omfar/skjøt. De tas ut av
   // bøyelisten, summene og BVBS, og listes bare som merknad (Krister, 07.12.2026).
   const LM_MAX = 12000;
@@ -401,14 +401,51 @@ const Boy = (() => {
     wb.created = new Date();
     const thin = { style: "thin", color: { argb: "FFBFC5CC" } };
     const border = { top: thin, left: thin, bottom: thin, right: thin };
-    const HEAD = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3A5F" } };
-    const LMFILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFCE4D6" } };
-    const WARN = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE0E0" } };
-    const SUM = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEEF1F5" } };
+    // Total Betong profil (grafisk profilmanual): mørk blå PMS 289, oransje PMS 158, Warm Grey 1 C. Arial på skjerm.
+    const TB = { blue: "FF0C2340", orange: "FFE87722", grey: "FFD7D2CB", greyLight: "FFEFEDE9" };
+    const FONT = "Arial";
+    const solid = (argb) => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
+    const HEAD = solid(TB.blue);
+    const LMFILL = solid("FFFCE4D6");
+    const WARN = solid("FFFFE0E0");
+    const SUM = solid(TB.greyLight);
+    const xq = (s) => String(s ?? "").replace(/&/g, "&&");
+    const footer = `&L&8Total Betong AS · Bøyeliste · ${xq(meta.project)}&C&8Generert fra armeringsmodellen (TB Armering ${VERSION}) – kontroller mot RIB&R&8Side &P av &N`;
+
+    // Topptekst som i TB-malene: logo, tittel, prosjektfelt, felt for utarbeidet/kontrollert, oransje strek.
+    let logoId = null;
+    function tbHeader(sheet, o) {
+      if (typeof TB_LOGO !== "undefined") {
+        if (logoId === null) logoId = wb.addImage({ base64: TB_LOGO.png, extension: "png" });
+        const h = 50;
+        sheet.addImage(logoId, { tl: { col: 0.12, row: 0.4 }, ext: { width: Math.round(h * TB_LOGO.w / TB_LOGO.h), height: h }, editAs: "oneCell" });
+      }
+      for (let i = 1; i <= 4; i++) sheet.getRow(i).height = 17;
+      const t = sheet.getRow(1).getCell(o.titleCol);
+      t.value = o.title; t.font = { name: FONT, bold: true, size: 16, color: { argb: TB.blue } };
+      const put = (row, lc, vc, k, v, blank) => {
+        const r = sheet.getRow(row);
+        if (lc === vc) { r.getCell(lc).value = `${k} ${v || ""}`; r.getCell(lc).font = { name: FONT, size: 9, color: { argb: TB.blue } }; return; }
+        r.getCell(lc).value = k; r.getCell(lc).font = { name: FONT, bold: true, size: 9, color: { argb: TB.blue } };
+        const c = r.getCell(vc); c.value = v || null; c.font = { name: FONT, size: 9 };
+        if (blank) c.border = { bottom: { style: "thin", color: { argb: TB.blue } } };
+      };
+      (o.left || []).forEach(([k, v], i) => put(i + 2, o.lCol, o.lVal, k, v));
+      (o.right || []).forEach(([k, v, blank], i) => put(i + 1, o.rCol, o.rVal, k, v, blank));
+      const bar = sheet.getRow(5); bar.height = 4;
+      for (let i = 1; i <= o.lastCol; i++) bar.getCell(i).fill = solid(TB.orange);
+      sheet.headerFooter.oddFooter = footer;
+    }
+    const modelRev = [res.revs.join(", "), res.revDates.length ? `(${res.revDates[res.revDates.length - 1]})` : ""].filter(Boolean).join(" ");
+    const rightFields = [
+      ["Dato:", `${meta.date} ${meta.time || ""}`.trim()],
+      ["Modellrevisjon:", modelRev],
+      ["Utarbeidet av:", "", true],
+      ["Kontrollert av:", "", true],
+    ];
 
     // ---- Bøyeliste ----
     const ws = wb.addWorksheet("Bøyeliste", { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } } });
-    ws.headerFooter.oddFooter = "&L&8TB Armering " + VERSION + " – fra modell, kontroller mot RIB&R&8Side &P av &N";
     const cols = [
       ["Pos", 10], ["Konstr.del", 9], ["Antall", 7], ["Ø (mm)", 6], ["Kvalitet", 8], ["Form", 6], ["Skisse", 30],
       ["A", 7], ["B", 7], ["C", 7], ["D", 7], ["Krok start", 11], ["Krok slutt", 11], ["Dor (mm)", 7],
@@ -416,28 +453,30 @@ const Boy = (() => {
     ];
     ws.columns = cols.map(([, w]) => ({ width: w }));
     const totKg = res.posts.reduce((s, p) => s + p.totalKg, 0);
-    const info = [
-      ["Bøyeliste", ""],
-      ["Prosjekt", meta.project || ""],
-      ["Modell", meta.model || ""],
-      ["Revisjon", [res.revs.join(", "), res.revDates.length ? `(rev.dato ${res.revDates[res.revDates.length - 1]})` : ""].filter(Boolean).join(" ")],
-      ["Utvalg", `${res.groups.join(", ") || "–"} · ${res.posts.length} poster · ${res.bars} objekter · ${fmtNo(r0(totKg))} kg`],
-      ["Laget", `${meta.date} ${meta.time || ""} – TB Armering ${VERSION}`],
-      ["Merk", "Generert fra armeringsmodellen. Kontroller mot RIB-bøyelister før bestilling. LM = løpemeter."],
-    ];
+    tbHeader(ws, {
+      title: "BØYELISTE", titleCol: 8, lastCol: cols.length,
+      lCol: 8, lVal: 10,
+      left: [
+        ["Prosjekt:", meta.project || ""],
+        ["Modell:", meta.model || ""],
+        ["Utvalg:", `${res.groups.join(", ") || "–"} · ${res.posts.length} poster · ${fmtNo(r0(totKg))} kg`],
+      ],
+      rCol: 20, rVal: 21, right: rightFields,
+    });
+    const info = [["Merk:", "Generert fra armeringsmodellen. Kontroller mot RIB-bøyelister før bestilling. LM = løpemeter."]];
     const rm = res.lmRemoved || [];
     if (rm.length) {
       const rmM = rm.reduce((s, o) => s + o.len, 0) / 1000;
-      info.push(["OBS LM", `LM-poster over 12 m er FJERNET fra bøyelisten, summene og BVBS (${rm.length} poster, ${fmtNo(r1(rmM))} m). De er modellert i full lengde uten omfar – bestill fra RIB-liste/tegning. Se «LM over 12 m – fjernet» nederst.`]);
+      info.push(["OBS LM:", `LM-poster over 12 m er FJERNET fra bøyelisten, summene og BVBS (${rm.length} poster, ${fmtNo(r1(rmM))} m). De er modellert i full lengde uten omfar – bestill fra RIB-liste/tegning. Se «LM over 12 m – fjernet» nederst.`]);
     }
     info.forEach(([a, b], i) => {
-      const row = ws.getRow(i + 1);
+      const row = ws.getRow(i + 6);
       row.getCell(1).value = a; row.getCell(3).value = b;
-      row.getCell(1).font = { bold: true, size: i === 0 ? 16 : 10, color: { argb: i === 0 ? "FF1F3A5F" : "FF333333" } };
-      if (i === 0) { row.getCell(3).value = meta.project || ""; row.getCell(3).font = { bold: true, size: 14 }; row.height = 24; }
-      if (a === "OBS LM") { row.getCell(1).font = { bold: true, size: 10, color: { argb: "FFC00000" } }; row.getCell(3).font = { bold: true, size: 10, color: { argb: "FFC00000" } }; }
+      const red = a === "OBS LM:";
+      row.getCell(1).font = { name: FONT, bold: true, size: 9, color: { argb: red ? "FFC00000" : TB.blue } };
+      row.getCell(3).font = { name: FONT, bold: red, size: 9, color: { argb: red ? "FFC00000" : "FF333333" } };
     });
-    const hRow = info.length + 2;
+    const hRow = 6 + info.length + 1;
     const hr = ws.getRow(hRow);
     cols.forEach(([name], i) => {
       const c = hr.getCell(i + 1);
@@ -501,36 +540,38 @@ const Boy = (() => {
     }
     const sh = ws.getRow(r++);
     ["Sum per diameter", "", "Ø (mm)", "Bøyd (kg)", "Rett (kg)", "LM (kg)", "Totalt (kg)", "Lengde (m)"].forEach((t, i) => {
-      if (!t) return; const c = sh.getCell(i + 1); c.value = t; c.font = { bold: true, size: 9, color: { argb: i ? "FFFFFFFF" : "FF1F3A5F" } }; if (i) { c.fill = HEAD; c.border = border; c.alignment = { horizontal: "center" }; }
+      if (!t) return; const c = sh.getCell(i + 1); c.value = t; c.font = { bold: true, size: 9, color: { argb: i ? "FFFFFFFF" : TB.blue } }; if (i) { c.fill = HEAD; c.border = border; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; }
     });
+    sh.height = 28;
     let gt = { bent: 0, straight: 0, lm: 0, len: 0 };
     for (const d of [...byD.keys()].sort((a, b) => a - b)) {
       const o = byD.get(d); const row = ws.getRow(r++);
       [d, r1(o.bent), r1(o.straight), r1(o.lm), r1(o.bent + o.straight + o.lm), r1(o.len)].forEach((v, i) => {
-        const c = row.getCell(i + 3); c.value = v; c.border = border; c.font = { size: 9 }; c.alignment = { horizontal: "center" }; if (i) c.numFmt = "#,##0.0";
+        const c = row.getCell(i + 3); c.value = v; c.border = border; c.font = { size: 9 }; c.alignment = { horizontal: "center", shrinkToFit: true }; if (i) c.numFmt = "#,##0.0";
       });
       for (const k in gt) gt[k] += o[k];
     }
     const tr = ws.getRow(r++);
     ["Totalt", r1(gt.bent), r1(gt.straight), r1(gt.lm), r1(gt.bent + gt.straight + gt.lm), r1(gt.len)].forEach((v, i) => {
-      const c = tr.getCell(i + 3); c.value = v; c.border = border; c.fill = SUM; c.font = { bold: true, size: 9 }; c.alignment = { horizontal: "center" }; if (i) c.numFmt = "#,##0.0";
+      const c = tr.getCell(i + 3); c.value = v; c.border = border; c.fill = SUM; c.font = { bold: true, size: 9 }; c.alignment = { horizontal: "center", shrinkToFit: true }; if (i) c.numFmt = "#,##0.0";
     });
 
     if (rm.length) {
       r += 1;
       const lh = ws.getRow(r++);
       lh.getCell(1).value = "LM over 12 m – fjernet"; lh.getCell(1).font = { bold: true, size: 10, color: { argb: "FFC00000" } };
-      lh.getCell(3).value = "Ikke med i bøyelisten, summene over eller BVBS. Modellert i full lengde uten omfar – mengde må tas fra RIB-liste/tegning.";
-      lh.getCell(3).font = { italic: true, size: 9 };
+      const ld = ws.getRow(r++).getCell(1);
+      ld.value = "Ikke med i bøyelisten, summene over eller BVBS. Modellert i full lengde uten omfar – mengde må tas fra RIB-liste/tegning.";
+      ld.font = { italic: true, size: 9 };
       const hh = ws.getRow(r++);
       ["Pos", "Konstr.del", "Antall", "Ø (mm)", "Lengste stang (m)", "Modell-lengde (m)", "Modell-vekt (kg)"].forEach((t, i) => {
         const c = hh.getCell(i + 1); c.value = t; c.fill = HEAD; c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.border = border; c.alignment = { horizontal: "center", wrapText: true };
       });
-      hh.height = 26;
+      hh.height = 38;
       for (const o of rm) {
         const row = ws.getRow(r++);
         [o.name, o.group, o.n, o.d, r1(o.maxLen / 1000), r1(o.len / 1000), r1(o.kg)].forEach((v, i) => {
-          const c = row.getCell(i + 1); c.value = v; c.border = border; c.fill = LMFILL; c.font = { size: 9, bold: i === 0 }; c.alignment = { horizontal: "center" }; if (i >= 4) c.numFmt = "#,##0.0";
+          const c = row.getCell(i + 1); c.value = v; c.border = border; c.fill = LMFILL; c.font = { size: 9, bold: i === 0 }; c.alignment = { horizontal: "center", shrinkToFit: true }; if (i >= 4) c.numFmt = "#,##0.0";
         });
       }
     }
@@ -538,7 +579,7 @@ const Boy = (() => {
     if (res.meshes.length) {
       r += 1;
       const mh = ws.getRow(r++);
-      mh.getCell(1).value = "Armeringsnett"; mh.getCell(1).font = { bold: true, size: 10, color: { argb: "FF1F3A5F" } };
+      mh.getCell(1).value = "Armeringsnett"; mh.getCell(1).font = { bold: true, size: 10, color: { argb: TB.blue } };
       mh.getCell(3).value = "Ikke med i BVBS – bestilles separat. Mål må hentes fra tegning.";
       mh.getCell(3).font = { italic: true, size: 9 };
       for (const m of res.meshes) {
@@ -573,9 +614,17 @@ const Boy = (() => {
     // ---- Kontroll ----
     const wsK = wb.addWorksheet("Kontroll");
     wsK.columns = [{ width: 10 }, { width: 7 }, { width: 6 }, { width: 14 }, { width: 14 }, { width: 10 }, { width: 70 }];
-    const kh = wsK.getRow(1);
-    ["Pos", "Form", "Ø", "Kapplengde modell", "Beregnet fra mål", "Avvik (mm)", "Merknad"].forEach((t, i) => { const c = kh.getCell(i + 1); c.value = t; c.fill = HEAD; c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; });
-    let rk = 2;
+    wsK.pageSetup = { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+    tbHeader(wsK, {
+      title: "BØYELISTE – KONTROLL", titleCol: 7, lastCol: 7,
+      lCol: 7, lVal: 7,
+      left: [["Prosjekt:", meta.project || ""], ["Modell:", `${meta.model || ""}  ·  ${modelRev}`], ["Dato:", `${meta.date} ${meta.time || ""}`.trim()]],
+    });
+    const kh = wsK.getRow(7);
+    ["Pos", "Form", "Ø", "Kapplengde modell", "Beregnet fra mål", "Avvik (mm)", "Merknad"].forEach((t, i) => { const c = kh.getCell(i + 1); c.value = t; c.fill = HEAD; c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.alignment = { vertical: "middle", wrapText: true }; });
+    kh.height = 26;
+    wsK.views = [{ state: "frozen", ySplit: 7 }];
+    let rk = 8;
     for (const p of res.posts) {
       if (p.lm) continue;
       const row = wsK.getRow(rk++);
@@ -594,6 +643,12 @@ const Boy = (() => {
       "• LM sendes i BVBS som løpemeter: én linje per post med total lengde (BVBS eksempel 10).",
       "• LM-stenger over 12 m er tatt ut av bøyeliste, summer og BVBS: modellen har dem i full lengde uten omfar, så mengden blir for liten. Listes separat nederst i «Bøyeliste».",
     ].forEach((t) => { wsK.getRow(rk++).getCell(1).value = t; });
+
+    // Profilfont (Arial) på alt som ikke har egen font (BVBS-linjene beholder Consolas)
+    wb.eachSheet((sheet) => sheet.eachRow((row) => row.eachCell((c) => {
+      const f = c.font || {};
+      if (!f.name || f.name === "Calibri") c.font = { ...f, name: FONT };
+    })));
 
     const buf = await wb.xlsx.writeBuffer();
     return { buffer: buf, name: fileBase(meta, res) + ".xlsx" };

@@ -1,4 +1,4 @@
-// TB Armering v1.4.1 – Trimble Connect 3D-viewer extension (Total Betong)
+// TB Armering v1.5.0 – Trimble Connect 3D-viewer extension (Total Betong)
 // - Bøyeliste: valgte jern -> Excel med bøyeliste, formskisser og BVBS (boyeliste.js)
 // - Skjul/vis LM (løpemeter)
 // - Konstruksjonsdeler i nedtrekk, med liste over Product name

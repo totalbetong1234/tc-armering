@@ -84,6 +84,7 @@ Knappene **NO / ENG / PL** øverst bytter språk på alle tekster i panelet (kna
 Data fra modellen (Product name, koder som YE1/B100, pos.nr, egenskapsnavn) oversettes ikke. Tekstene ligger i `i18n.js` – rett eller legg til språk der.
 
 ## Versjoner
+- v1.5.0 – Bøyelisten følger Total Betongs profil: logo (`tb-logo.js`, liggende positiv fra SharePoint), mørk blå/oransje/grå fra profilmanualen, Arial. Topptekst med Prosjekt, Modell, Utvalg, Dato, Modellrevisjon og felt for Utarbeidet av / Kontrollert av, som i TB-malene. Bunntekst «Total Betong AS · Bøyeliste · prosjekt» og sidetall.
 - v1.4.1 – LM-stenger over 12 m tas ut av bøyeliste, summer og BVBS, og listes som merknad (uten omfar i modellen).
 - v1.4.0 – **Lag bøyeliste**: én Excel-fil med bøyeliste (formskisser, postnavn = konstruksjonsdel + posnr, LM merket), BVBS-ark og kontrollark. **.abs**-knappen gir BVBS-fil. Ny fil `boyeliste.js`.
 - v1.3.0 – Product name-listen sorteres på posisjonskoden i navnet (f.eks. V526): bokstaver først (B før V, ikke blandet), så tallet stigende. Poster uten kode kommer sist.
